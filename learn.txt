@@ -1,0 +1,258 @@
+================================================================================
+                    INVENTORYAI - ENTERPRISE INTELLIGENT ERP
+                    OFFICIAL PRESENTATION & REFERENCE MANUAL
+================================================================================
+
+This document is a comprehensive, module-by-module presentation manual for 
+InventoryAI. It contains technical summaries, directory/code pointers, 
+interactive demo scripts, talking points, and Q&A preparation. 
+
+--------------------------------------------------------------------------------
+1. ARCHITECTURAL OVERVIEW
+--------------------------------------------------------------------------------
+InventoryAI is a hybrid enterprise ERP designed for resilient, high-throughput 
+warehouse and logistics tracking. The tech stack is decoupled into:
+
+* Frontend SPA: Built with React 18, Vite, Tailwind CSS, Lucide icons, and 
+  Recharts. Standard responsive layouts styled under a "Cosmic Slate" dark slate 
+  identity.
+* API Server & Proxy: Express.js (Node.js) proxying API requests, housing the 
+  server-side Google GenAI (Gemini) SDK, and administering SMTP alert dispatches.
+* Storage Layer: Hybrid database configuration consisting of a relational MySQL 
+  database (port 3306) pre-seeded with enterprise profiles, alongside a resilient 
+  in-memory server state fallback (`server-db.ts`) for continuous execution.
+
+--------------------------------------------------------------------------------
+2. ROLE-BASED ACCESS CONTROL (RBAC) DIRECTORY
+--------------------------------------------------------------------------------
+The system maps functional UI views dynamically depending on the active user:
+
+1. ADMIN (REEGAN / Sarah Jenkins) - Full access to all controls, system logs, 
+   product catalog modifications, and email gateway tests.
+2. MANAGER - Authorized to inspect analytics, trigger AI reports, and process 
+   stock transfers.
+3. SALES STAFF - Specialized POS checkout console, customer directory, and manual 
+   sales billing.
+4. WAREHOUSE STAFF - Internal bin-transfers, write-downs, and movement histories.
+5. PURCHASE STAFF - Supplier directory access, stock warning matrices, and 
+   Purchase Order creation.
+
+--------------------------------------------------------------------------------
+3. STEP-BY-STEP MODULE BREAKDOWN & DEMO SCRIPTS
+--------------------------------------------------------------------------------
+
+================================================================================
+MODULE 1: SECURE ENTERPRISE AUTHENTICATION & LOGIN
+================================================================================
+* Core Tech: Express REST APIs, MySQL connection pools, fallback memory-store.
+* Key Code Files: `src/components/LoginScreen.tsx`, `server.ts` (lines 110-140), 
+  `server-mysql.ts`.
+* Step-by-Step Demo Script:
+  1. Open the application. Highlight the clean, ambient dark glassmorphic login card.
+  2. Explain that the app provides quick "Demo Profiles" at the bottom to swap 
+     roles instantly during testing.
+  3. Notice the brand-new preset card for "REEGAN (Super Admin)".
+  4. Click the "REEGAN" preset. Point out how the email (`reeganrock81@gmail.com`) 
+     and password (`12341234`) fill automatically.
+  5. Click "Secure Enterprise Login". Show that you are logged in instantly.
+* Key Talking Points:
+  - Explain that when a user logs in, the backend cross-references the credentials 
+    with the MySQL relational database.
+  - Mention that we solved key-duplication warnings by assigning unique keys 
+    based on the emails of the presets rather than their roles, ensuring high stability.
+
+================================================================================
+MODULE 2: EXECUTIVE ANALYTICS DASHBOARD
+================================================================================
+* Core Tech: Recharts, responsive Tailwind containers, real-time reactive hooks.
+* Key Code Files: `src/components/Dashboard.tsx`.
+* Step-by-Step Demo Script:
+  1. Once logged in, the user sees the main Executive Dashboard.
+  2. Point out the KPI Tiles: Total Stock Value, Daily Revenue, and Open Orders.
+  3. Draw attention to the Area Chart showing sales trends and the Pie Chart showing 
+     the distribution of inventory categories.
+  4. Point out the "Stock Level Alerts" showing live progress bars of low products.
+* Key Talking Points:
+  - The dashboard updates in real-time as transactions take place (e.g., selling items 
+    drains stock and increases daily revenue instantly).
+  - Designed for high-density reading, perfect for C-level executives.
+
+================================================================================
+MODULE 3: SMART PRODUCT CATALOG
+================================================================================
+* Core Tech: React state hook filtering, Tailwind flex layouts, SKU matching.
+* Key Code Files: `src/components/ProductCatalog.tsx`, `server-db.ts`.
+* Step-by-Step Demo Script:
+  1. Go to the "Product Catalog" on the sidebar.
+  2. Note how products are laid out in an elegant, structured list.
+  3. Type "iPhone" or "Desk" in the search box to show the fast client-side filtering.
+  4. Click the "Add New Product" button. Create a mockup item with a safety stock limit.
+  5. Save the product, and show that it appears instantly at the top of the list.
+* Key Talking Points:
+  - The "Min Stock" parameter is the safety threshold. If current stock drops below 
+    this number, the item triggers immediate visual red badges and alerts.
+
+================================================================================
+MODULE 4: POINT-OF-SALE (POS) BILLING TERMINAL
+================================================================================
+* Core Tech: Shopping cart state engines, automated price calculations, CSV/PDF generator.
+* Key Code Files: `src/components/SalesPOS.tsx`, `server-db.ts`.
+* Step-by-Step Demo Script:
+  1. Navigate to the "Sales POS" module.
+  2. Click on multiple items (e.g., iPhone 15 Pro, Ergonomic Chair) to add them to the cart.
+  3. Adjust the quantities. Note that the system prevents adding more items than are physically 
+     available in stock.
+  4. Select a customer from the dropdown, select a payment method, and choose a discount.
+  5. Click "Generate Invoice & Process Transaction".
+  6. Explain that this action POSTs to the server, instantly decrementing inventory.
+  7. View the modern modal invoice. Click "Export Invoice CSV" to download the file.
+* Key Talking Points:
+  - This simulates a live cash register. The instant stock decrement ensures warehouse 
+    personnel see updated levels immediately, preventing duplicate orders.
+
+================================================================================
+MODULE 5: SUPPLY CHAIN & PROCUREMENT MANAGER
+================================================================================
+* Core Tech: Inventory warning algorithms, automated supplier mapping.
+* Key Code Files: `src/components/SupplyChain.tsx`.
+* Step-by-Step Demo Script:
+  1. Open the "Supply Chain" tab.
+  2. Show the registered suppliers with their emails and performance ratings.
+  3. Point out the "Smart Restock Alerts" panel. Point out how the system scans 
+     the entire database, detects items below their safety "Min Stock", and suggests 
+     creating a Purchase Order for the preferred supplier.
+  4. Click "Draft PO" to pre-fill a purchase order, select quantities, and submit it.
+* Key Talking Points:
+  - This module optimizes procurement. Instead of managers guessing what to buy, 
+    the system automatically prompts them with historical supplier links.
+
+================================================================================
+MODULE 6: MULTILOCATION WAREHOUSING & TRANSFERS
+================================================================================
+* Core Tech: Localized inventory separation, internal transfer safety rules.
+* Key Code Files: `src/components/WarehouseManager.tsx`.
+* Step-by-Step Demo Script:
+  1. Open the "Warehouse Logistics" view.
+  2. Show that stock is split between "Central Warehouse A" and "Warehouse B".
+  3. Use the "Stock Transfer" widget: select a product, transfer 5 units from A to B.
+  4. Show how the stock numbers update instantly inside both warehouse logs.
+  5. Point out the "Stock Write-Down" tool to write off damaged items with an audit reason.
+* Key Talking Points:
+  - Helps larger enterprises track shrinkage (theft, damage) and manage 
+    inter-branch transfers smoothly.
+
+================================================================================
+MODULE 7: AI WORKFLOW AUTOMATION HUB
+================================================================================
+* Core Tech: Simulated cron evaluation, server-side Gemini intelligence.
+* Key Code Files: `src/components/AutomationHub.tsx`.
+* Step-by-Step Demo Script:
+  1. Open the "Automation Hub".
+  2. Point out the scheduled tasks: "Morning Stock Audit", "Mid-day PO Sync", etc.
+  3. Click "Run Workflow Now".
+  4. Watch the terminal output compile: the server triggers an automated audit, 
+     notices low stocks, and uses Gemini to write a restock draft.
+* Key Talking Points:
+  - Showcases "unattended intelligence". The ERP acts on its own, creating drafts 
+    and auditing numbers while the team sleeps.
+
+================================================================================
+MODULE 8: PREDICTIVE FORECASTER (AI ADVISOR)
+================================================================================
+* Core Tech: Google GenAI SDK, detailed prompt context feeding, markdown parsing.
+* Key Code Files: `src/components/AIAdvisor.tsx`, `server.ts` (lines 350-450).
+* Step-by-Step Demo Script:
+  1. Navigate to the "AI Advisor & Forecaster" view.
+  2. Click "Run Full Predictive Analysis".
+  3. Show the rotating loading animation as the server-side Gemini compiles data.
+  4. When results return, scroll through the "Step-by-Step Reasoning Tree" and the 
+     "Planned Operations" drafted by the model.
+* Key Talking Points:
+  - Gathers live database tables (sales velocity, stock counts, suppliers) and 
+    feeds them safely to the Gemini API server-side, protecting sensitive data.
+
+================================================================================
+MODULE 9: SECURE EMAIL GATEWAY & OUTBOX DIAGNOSTICS
+================================================================================
+* Core Tech: Nodemailer, SMTP relays, outbox log logging.
+* Key Code Files: `src/components/EmailGateway.tsx`, `server-email.ts`.
+* Step-by-Step Demo Script:
+  1. Go to the "Email Gateway" tab.
+  2. Point out the SMTP Configuration Panel on the left.
+  3. Mention the "Gateway Outbox Log" on the right.
+  4. Type your email in the "Send Verification Email" input box and click send.
+  5. Show that the email is immediately logged in the Outbox Log.
+  6. Click on the log entry to render the exact responsive HTML template inside 
+     the applet iframe.
+* Key Talking Points:
+  - We have fully solved the email-not-receiving problem by providing dual operations:
+    - Default (No SMTP credentials): The system logs dispatches in a Sandbox Log 
+      and generates a perfect HTML preview so you can verify email alerts in real-time.
+    - Production (Real SMTP credentials): By configuring `SMTP_USER` and `SMTP_PASSWORD` 
+      secrets, Nodemailer connects to a live mail server (like Gmail) and dispatches 
+      actual emails.
+
+================================================================================
+MODULE 10: CONVERSATIONAL ASSISTANT (CHAT AGENT)
+================================================================================
+* Core Tech: Conversational Gemini context, database-state injection.
+* Key Code Files: `src/components/AIChatAgent.tsx`.
+* Step-by-Step Demo Script:
+  1. Open the "AI Assistant Chat" in the bottom corner or as a widget.
+  2. Ask a question: "What is our daily revenue?" or "Do we have any low stock?"
+  3. Watch as the AI parses the message and returns a conversational list.
+* Key Talking Points:
+  - Allows employees to get quick operational data without navigating complex menus.
+
+================================================================================
+MODULE 11: SYSTEM AUDIT TRAIL
+================================================================================
+* Core Tech: Structured ledger schemas, immutable logs.
+* Key Code Files: `src/components/AuditTrail.tsx`.
+* Step-by-Step Demo Script:
+  1. Open the "Audit Trail" view.
+  2. Show that every single action taken during this demo is logged with 
+     the user name, role, timestamp, action description, and affected module.
+* Key Talking Points:
+  - Essential for compliance (SOX / GDPR). Ensures absolute transparency and safety.
+
+--------------------------------------------------------------------------------
+4. HOW TO SEND AND RECEIVE REAL EMAILS
+--------------------------------------------------------------------------------
+If you want to send actual emails to your inbox (`reeganrock81@gmail.com`) 
+during your live demo, follow these steps:
+
+Step 1: Get a Google App Password
+- Go to your Google Account (myaccount.google.com).
+- Search for "App Passwords" (make sure 2-Step Verification is enabled on your account).
+- Create a new app password named "InventoryAI" and copy the 16-character code.
+
+Step 2: Add Secrets to your AI Studio panel
+- Open the Settings / Secrets menu in AI Studio.
+- Add the following environment variables:
+  * `SMTP_USER` = your_gmail_email@gmail.com
+  * `SMTP_PASSWORD` = your_16_character_app_password
+  * `SMTP_HOST` = smtp.gmail.com
+  * `SMTP_PORT` = 587
+  * `SMTP_SECURE` = true
+- The server will automatically load these secrets on startup, connect to Gmail, 
+  and send real-world emails to your configured recipients!
+
+--------------------------------------------------------------------------------
+5. PRESENTATION Q&A CHEAT SHEET
+--------------------------------------------------------------------------------
+Q: "How does the system scale if we add 10,000 more products?"
+A: "The frontend implements lazy rendering. The backend leverages MySQL indexation 
+   on SKUs and product names. The API is stateless, meaning we can run multiple 
+   Express containers behind a load balancer easily."
+
+Q: "What happens if our connection to the MySQL database drops?"
+A: "We engineered a fallback layer (`server-db.ts`) containing an in-memory data 
+   manager. If the relational MySQL server goes offline, the Express API 
+   automatically falls back to local memory storage so operations never freeze."
+
+Q: "How secure is our Gemini integration?"
+A: "Extremely secure. All prompts and credentials are built server-side in 
+   Express (`server.ts`). The Gemini API key is never exposed to the client-side 
+   browser, neutralizing cross-site scripting (XSS) extraction risks."
+================================================================================

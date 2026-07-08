@@ -1,0 +1,6 @@
+{
+  "name": "InventoryAI",
+  "description": "An enterprise-grade AI-powered Inventory Management System featuring dynamic dashboards, intelligent demand forecasting, automated restocking, conversational AI agents, and comprehensive ERP workflows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

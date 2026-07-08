@@ -1,0 +1,145 @@
+================================================================================
+📦 INVENTORYAI ENTERPRISE ERP - PROJECT STEP-BY-STEP WORKING GUIDE
+================================================================================
+
+This guide serves as a comprehensive step-by-step reference document describing
+the technical architecture, execution flow, data pathways, and advanced AI-driven
+automation capabilities integrated into the Enterprise ERP & Logistics Suite.
+
+--------------------------------------------------------------------------------
+1. TECHNICAL ARCHITECTURE SUMMARY
+--------------------------------------------------------------------------------
+The suite utilizes an optimized multi-tier decoupled full-stack architecture:
+
+*   Frontend Tier: React 18 (Vite SPA) styled with deep Slate-colored Tailwind CSS
+    glassmorphic UI cards, Lucide icons, and motion-based viewport transitions.
+*   Proxy / API Tier: Node.js & Express server handling API requests, secure server-side
+    Gemini LLM queries, SMTP connection handshakes, and local storage fallback state.
+*   Middle-Tier Service: Java 17 Spring Boot microservice providing transactional API endpoints
+    and Hibernate-managed relational data models.
+*   Database Tier: Relational MySQL Server (port 3306) managing core user authentication,
+    catalog records, multi-warehouse mappings, sales pipelines, and audit logs.
+
+--------------------------------------------------------------------------------
+2. PROJECT WORKING: STEP-BY-STEP EXECUTION FLOW
+--------------------------------------------------------------------------------
+
+STEP 1: SYSTEM BOOTSTRAP & DUAL-DB HANDSHAKE
+================================================================================
+1.  On server boot (via `tsx server.ts` or `npm start`), the Node server initiates
+    a direct connection sweep to the configured MySQL database (`inventory_erp`).
+2.  If MySQL is detected:
+    -   It runs structural initialization.
+    -   It builds or alters the `users` table, dynamically verifying schema constraints.
+    -   It seeds default multi-role profiles with pre-encrypted credentials.
+3.  If MySQL is unavailable:
+    -   The system activates a fail-safe, highly robust, in-memory local fallback engine.
+    -   It populates state from structured templates in `server-db.ts` to guarantee 100% 
+        uptime even in sandbox environments.
+4.  Vite Middleware mounts inside the Express pipeline to compile and hot-serve front-end React assets.
+
+STEP 2: USER PROFILE AUTHENTICATION & DETERMINISTIC RBAC
+================================================================================
+1.  The client connects to the login portal. Users select or authenticate with credentials 
+    associated with specific roles.
+2.  The Node Proxy dispatches credentials server-side to check against the MySQL database (or local DB fallback).
+3.  Upon successful matching, the server returns a user context object bearing a role:
+    *   Super Admin: Unrestricted permissions (Admin config, catalogs, supply chains, SMTP logs, system parameters).
+    *   Admin: System configurations, catalog creation/deletion, audit inspections, outbox review.
+    *   Warehouse Manager: Dynamic bin allocations, physical adjustments, transfer validations.
+    *   Sales Clerk: Accesses POS terminal to process customer items and record receipts.
+    *   Purchase Staff: Manages supplier directory lists, drafts POs, registers intake.
+    *   Auditor: Read-only access specifically focused on historical audit logs & ledgers.
+4.  The Frontend UI intercepts this user role context and dynamically hides, blocks, or shows 
+    relevant workspace tabs and buttons based on strict, deterministic permission flags.
+
+STEP 3: CATALOG & MULTI-WAREHOUSE OPERATION
+================================================================================
+1.  Products are displayed under "Product Catalog" with physical stats: SKU, safety threshold (`minStock`),
+    optimal maximum capacity (`maxStock`), purchase cost, selling price, and bin location.
+2.  Warehouse managers use "Multi-Warehouses" to organize items into multiple physical layouts:
+    -   Main Warehouse (Seattle)
+    -   Southeastern Hub (Atlanta)
+    -   Pacific Gateway (San Francisco)
+3.  Physical movements can be executed via "Inventory Transfer" or "Writedown/Adjustment" modules. 
+    Every movement registers a new chronological transaction entry in the `Stock Movements` timeline.
+
+STEP 4: POS CHECKOUT AND SALES PROCESSING
+================================================================================
+1.  Clerks search or scan products on the Point of Sale interactive terminal.
+2.  Clicking "Process Payment" executes an HTTP POST to `/api/sales`:
+    -   Validates stock availability in the catalog database.
+    -   Decrements catalog stock levels.
+    -   Generates sales transaction receipts.
+    -   Registers an immutable entry in the system audit logs.
+    -   Triggers a background "Stock Safety Alert Sweep".
+
+STEP 5: UNATTENDED STOCK ALERTING & RECIPIENT RESOLUTION
+================================================================================
+1.  Every time an item's stock is updated (via POS checkout, manual warehouse adjustment, or intake):
+    -   The database controller compares the new stock level against its safety limit (`minStock`).
+2.  If the stock is `0` (Out of Stock) or falls below `minStock` (Low Stock):
+    -   The system automatically scans the database/memory users list to locate the Super Admin account 
+        (matching `role === UserRole.SUPER_ADMIN`).
+    -   It extracts the registered Super Admin email address (defaults to `sarah.admin@inventoryai.com`).
+3.  The system immediately triggers an automated call to `sendLowStockAlert()` targeting the Super Admin's email,
+    bypassing all manual human interaction constraints.
+4.  The alert drafts a responsive, professional HTML warning outlining:
+    -   Product Name and SKU.
+    -   Current depletion level vs safety threshold.
+    -   Estimated stock runout calculations.
+    -   A dynamic restock recommendation targeting the specific supplier registered for the product.
+5.  If SMTP configuration is active, the warning is dispatched via Nodemailer. If running in simulated mode, 
+    the message queues directly into the outbox system so engineers can test and preview the HTML content.
+
+STEP 6: WORKFLOW AUTOMATION & DAILY SWEEPS
+================================================================================
+1.  The "Workflow Automation" hub simulates high-velocity daily loops (Morning Sweep, Midday Scan, Sunset Review).
+2.  The sweep runs an analytical forecaster across all products to catch borderline depletion limits (within 1.5x of minStock).
+3.  If detected, it logs automated alerts, records workflow log blocks, and automatically generates drafts in the outbox.
+
+--------------------------------------------------------------------------------
+3. DETAILED AI MODULES BREAKDOWN
+--------------------------------------------------------------------------------
+
+A. ORIGINAL / PRE-EXISTING AI FEATURES:
+================================================================================
+*   AI BI Executive Reporting & Insights (Gemini API):
+    -   Aggregates system-wide data: current stock valuations, sales volumes, out-of-stock counts.
+    -   Dispatches to Gemini models to return contextual analytics, slow-moving items audits, 
+        and high-level strategic recommendations.
+*   AI Restock Correspondence Generator (Gemini API):
+    -   Integrated inside the Supply Chain tab. Allows procurement managers to select draft orders
+        and automatically generate formal vendor emails requesting restocks based on inventory deficits.
+*   AI Slow-Moving Inventory Agent:
+    -   Triggered during Sunset workflows. Analyzes low-turnover assets and generates custom promotional campaigns 
+        and discount structures (e.g., thermal paste markdown suggestions) automatically.
+
+B. NEWLY ADDED / OPTIMIZED AI FEATURES:
+================================================================================
+*   Unattended Automated Super Admin Alert System:
+    -   Integrates direct background stock tracking.
+    -   Automatically resolves registered Super Admin email data from the database upon threshold violation.
+    -   Dispatches low-stock alerts and diagnostic mail files directly to the Super Admin without any human triggering.
+*   Secure Google GenAI Package Correction & ESM Compatibility:
+    -   Upgraded the core `@google/genai` dependency to `^2.10.0`.
+    -   Resolved native module loading conflicts (`ws/wrapper.mjs` ES module resolution) to prevent system crashes during startup.
+*   Refined Offline & Rate-Limit Fallback:
+    -   Replaced high-verbosity console warning loops with silent, professional state logs.
+    -   Guarantees 100% stable, seamless mock simulation when Gemini API credentials are absent or rate-limited.
+
+--------------------------------------------------------------------------------
+4. HOW TO TEST THE FLOW (GITHUB / LOCAL TESTING)
+--------------------------------------------------------------------------------
+1.  Open the "Email Gateway" tab in the dashboard.
+2.  Use the "Gateway Diagnostic Trigger" to input a target email.
+3.  Click "Trigger Diagnostic Mail" — check your inbox or inspect the "Dispatched Outbox Log" 
+    table in-app to verify the generated HTML and SMTP routing.
+4.  Go to the "Product Catalog" tab.
+5.  Locate an item (e.g., "AMD Ryzen 9 5900X") and edit its stock count below its safety "Min Stock" value.
+6.  The backend outbox will instantly log a new auto-generated SMTP/Simulation warning addressed 
+    directly to the Super Admin.
+
+================================================================================
+Developed and optimized for high-reliability automated warehouse management.
+================================================================================
